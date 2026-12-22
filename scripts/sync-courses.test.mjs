@@ -200,6 +200,9 @@ test("publish catalog changes by updating only the course revision", async () =>
     const lessonOnly = chapter("ch21");
     for (const edition of Object.values(lessonOnly.documents)) delete edition.zh.lab;
     data.chapters.push(lessonOnly);
+    data.chapters[1].documents.riscv.zh.navigation = source("navigation.md");
+    await writeFile(join(repository, "navigation.md"), "# Navigation");
+    await writeFile(join(repository, "ch01_lab.md"), "[Next](navigation.md)");
     await writeFile(join(repository, "ch21.md"), "# Visual SLAM introduction");
     await writeFile(catalog, JSON.stringify(data));
     await writeFile(join(repository, "ch02.md"), "# Second chapter\n[Previous](ch01.md#intro)");
@@ -210,6 +213,9 @@ test("publish catalog changes by updating only the course revision", async () =>
     assert.deepEqual(courses["board/course"].chapters.map(({ id }) => id), ["ch01", "ch02", "ch21"]);
     assert.equal(courses["board/course"].chapters[1].documents.x86.zh.lab, source("ch01_lab.md"));
     assert.equal(courses["board/course"].chapters[2].documents.riscv.zh.lab, undefined);
+    assert.equal(courses["board/course"].chapters[1].documents.x86.zh.navigation, undefined);
+    assert.equal(documents[source("ch01_lab.md")].links["navigation.md"], source("navigation.md"));
+    assert.equal(documents[source("navigation.md")].body, "# Navigation");
     assert.equal(documents[source("ch21.md")].body, "# Visual SLAM introduction");
     assert.equal(documents[source("ch02.md")].links["ch01.md#intro"], source("ch01.md") + "#intro");
     assert.ok(Object.values(documents).every(({ revision }) => revision === secondRevision));

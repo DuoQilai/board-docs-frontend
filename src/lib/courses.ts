@@ -10,7 +10,7 @@ export const editionLabel = (edition: Edition) => edition === "riscv" ? "RISC-V"
 type Chapter = {
   id: string;
   title: Titles;
-  documents: Record<Edition, Partial<Record<Lang, { lesson: string; lab?: string }>>>;
+  documents: Record<Edition, Partial<Record<Lang, { lesson: string; lab?: string; navigation?: string }>>>;
 };
 export type Course = {
   board: string;
@@ -44,13 +44,16 @@ export const coursePages = courses.flatMap((course) => (["zh", "en"] as Lang[]).
   };
   return [
     makePage("", courseTitle(course.title, lang), lang === "zh" ? course.introduction_source : "README.md", course.introduction_source),
-    ...course.chapters.flatMap((chapter) => editions.flatMap((edition) => (["lesson", "lab"] as const).flatMap((kind) => {
+    ...course.chapters.flatMap((chapter) => editions.flatMap((edition) => (["lesson", "lab", "navigation"] as const).flatMap((kind) => {
       const version = chapter.documents[edition];
       const zh = version.zh?.[kind];
       const requested = version[lang]?.[kind];
-      if (kind === "lab" && !zh && !requested) return [];
+      if (kind !== "lesson" && !zh && !requested) return [];
       if (!zh && !requested) throw new Error(`Missing ${kind} in ${course.slug}/${edition}/${chapter.id}`);
-      const title = `${courseTitle(chapter.title, lang)} · ${editionLabel(edition)} · ${kind === "lesson" ? (lang === "zh" ? "课程" : "Lesson") : (lang === "zh" ? "实验" : "Lab")}`;
+      const labels = lang === "zh"
+        ? { lesson: "课程", lab: "实验", navigation: "导航实验" }
+        : { lesson: "Lesson", lab: "Lab", navigation: "Navigation lab" };
+      const title = `${courseTitle(chapter.title, lang)} · ${editionLabel(edition)} · ${labels[kind]}`;
       return makePage(`${edition}/${chapter.id}/${kind}/`, title, requested ?? `missing-${lang}`, zh ?? requested!, edition);
     }))),
   ];
